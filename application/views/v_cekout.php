@@ -102,7 +102,15 @@
 						<div class="col-md-6">
 							<div class="form-group">
 								<label>Kota/Kabupaten <span class="text-danger">*</span></label>
-								<select name="kota" class="form-control select2" required></select>
+								<select name="kota" class="form-control" required></select>
+							</div>
+						</div>
+						<div class="col-md-6">
+							<div class="form-group">
+								<label>Kecamatan <span class="text-danger">*</span></label>
+								<select name="kecamatan" class="form-control" required>
+									<option value="">--Pilih Kecamatan--</option>
+								</select>
 							</div>
 						</div>
 					</div>
@@ -255,6 +263,11 @@
 		// Fetch city data on province selection
 		$("select[name=provinsi]").on("change", function() {
 			var id_provinsi_terpilih = $("option:selected", this).attr("id_provinsi");
+			var nama_provinsi = $("option:selected", this).text();
+
+			// Save province name to hidden input
+			$("input[name=nama_provinsi]").val(nama_provinsi);
+
 			$.ajax({
 				type: "POST",
 				url: "<?= base_url('rajaongkir/kota') ?>",
@@ -262,6 +275,10 @@
 				dataType: "html",
 				beforeSend: function() {
 					$("select[name=kota]").html("<option value=''>Loading...</option>");
+					$("select[name=kecamatan]").html("<option value=''>--Pilih Kecamatan--</option>");
+					// Clear location names when province changes
+					$("input[name=nama_kota]").val('');
+					$("input[name=nama_kecamatan]").val('');
 				},
 				success: function(hasil_kota) {
 					$("select[name=kota]").html(hasil_kota);
@@ -273,8 +290,41 @@
 			});
 		});
 
-		// Fetch shipping cost on city and expedition selection
+		// Fetch district data on city selection
 		$("select[name=kota]").on("change", function() {
+			var id_kota_terpilih = $("option:selected", this).attr("id_kota");
+			var nama_kota = $("option:selected", this).text();
+
+			// Save city name to hidden input
+			$("input[name=nama_kota]").val(nama_kota);
+
+			$.ajax({
+				type: "POST",
+				url: "<?= base_url('rajaongkir/district') ?>",
+				data: 'id_kota=' + id_kota_terpilih,
+				dataType: "html",
+				beforeSend: function() {
+					$("select[name=kecamatan]").html("<option value=''>Loading...</option>");
+					// Clear district name when city changes
+					$("input[name=nama_kecamatan]").val('');
+				},
+				success: function(hasil_district) {
+					$("select[name=kecamatan]").html(hasil_district);
+				},
+				error: function(xhr, status, error) {
+					console.error("Error loading districts:", error);
+					$("select[name=kecamatan]").html("<option value=''>Error loading districts</option>");
+				}
+			});
+		});
+
+		// Fetch shipping cost on district and expedition selection
+		$("select[name=kecamatan]").on("change", function() {
+			var nama_kecamatan = $("option:selected", this).text();
+
+			// Save district name to hidden input
+			$("input[name=nama_kecamatan]").val(nama_kecamatan);
+
 			getShippingCost();
 		});
 
@@ -284,17 +334,17 @@
 
 		// Get shipping cost function
 		function getShippingCost() {
-			var id_kota_tujuan = $("option:selected", $("select[name=kota]")).attr("id_kota");
+			var id_district_tujuan = $("option:selected", $("select[name=kecamatan]")).attr("id_district");
 			var expedisi = $("select[name=expedisi]").val();
 			var berat = <?= $tot_berat ?>;
 
-			if (id_kota_tujuan && expedisi) {
+			if (id_district_tujuan && expedisi) {
 				$.ajax({
 					type: "POST",
 					url: "<?= base_url('rajaongkir/paket') ?>",
 					data: {
-						id_kota_asal: '<?= isset($lokasi->id_kota) ? $lokasi->id_kota : 1 ?>',
-						id_kota_tujuan: id_kota_tujuan,
+						id_district_asal: '<?= isset($lokasi->id_district) ? $lokasi->id_district : 1391 ?>',
+						id_district_tujuan: id_district_tujuan,
 						berat: berat,
 						expedisi: expedisi
 					},
